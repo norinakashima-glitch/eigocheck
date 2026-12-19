@@ -1,7 +1,7 @@
 /* オフラインでも開けるようにする。更新したら VERSION を上げる
  * キャッシュの名前は「eigocheck-」ではじめ、消すのも自分のものだけにする
  * （同じ norinakashima-glitch.github.io にある漢字アプリのキャッシュを消さないため） */
-var VERSION = 'v1';
+var VERSION = 'v2';
 var PREFIX = 'eigocheck-';
 var SHELL = PREFIX + 'shell-' + VERSION;
 var FONTS = PREFIX + 'fonts-v1';

@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ja">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>English Check：端末の設定</title>
+  <title>English Check: device setup</title>
   <link rel="stylesheet" href="style.css">
   <style>
     .qr { margin: 18px 0 8px; padding: 16px; background: #fff; border: 3px solid var(--edge); border-radius: 16px; display: grid; place-items: center; }
@@ -18,26 +18,26 @@
 </head>
 <body>
   <main id="app" class="panel">
-    <h1>子どもの端末を設定する</h1>
+    <h1>Set up the child's device</h1>
     <ol>
-      <li>Apps Script の「ウェブアプリの URL」と「アクセスキー」を下に入れます。</li>
-      <li>「接続をためす」で、つながるか確認します。</li>
-      <li>子どもの端末（タブレット）のカメラで QR コードを読み、開いたページを「ホーム画面に追加」します。</li>
-      <li>親のスマホやパソコンで試すときは、下の「親の端末として設定する」にチェックしてから QR を読みます。その端末では、答えても記録しません。</li>
+      <li>Enter the Apps Script web app URL and the access key below.</li>
+      <li>Press “Test connection” to check that it works.</li>
+      <li>Scan the QR code with the child's tablet camera, then add the page to the Home screen.</li>
+      <li>To try it on a parent's phone or computer, tick “Parent's device” before scanning. Answers on that device are not saved.</li>
     </ol>
-    <p>入れた内容はこのページの中だけで使い、どこにも送りません（接続テストを除く）。</p>
-    <label for="url">ウェブアプリの URL</label>
+    <p>What you enter stays on this page and is not sent anywhere (except for the connection test).</p>
+    <label for="url">Web app URL</label>
     <input id="url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
-    <label for="key">アクセスキー</label>
+    <label for="key">Access key</label>
     <input id="key" type="text" autocomplete="off" spellcheck="false">
-    <label class="check"><input id="demo" type="checkbox"> 親の端末として設定する（おためし専用：答えても記録しない）</label>
-    <button class="chunky" id="test">接続をためす</button>
+    <label class="check"><input id="demo" type="checkbox"> Parent's device (practice only: answers are not saved)</label>
+    <button class="chunky" id="test">Test connection</button>
     <p class="msg" id="msg"></p>
     <div id="out" hidden>
       <p class="for" id="for"></p>
       <div class="qr" id="qr"></div>
       <p class="link" id="link"></p>
-      <button class="chunky" id="copy">リンクをコピー</button>
+      <button class="chunky" id="copy">Copy link</button>
     </div>
   </main>
   <script src="vendor/qrcode.js"></script>
@@ -59,7 +59,7 @@
         q.make();
         $('qr').innerHTML = q.createSvgTag(6, 2);
         $('link').textContent = l;
-        $('for').textContent = $('demo').checked ? '親の端末で読む QR（おためし専用）' : '子どもの端末で読む QR';
+        $('for').textContent = $('demo').checked ? 'QR for a parent\'s device (practice only)' : 'QR for the child\'s device';
       }
       function say(t, good) { $('msg').textContent = t; $('msg').className = 'msg ' + (good ? 'good' : 'bad'); }
       $('url').addEventListener('input', draw);
@@ -67,18 +67,18 @@
       $('demo').addEventListener('change', draw);
       $('test').addEventListener('click', function () {
         var u = $('url').value.trim(), k = $('key').value.trim();
-        if (!/^https:\/\/script\.google\.com\//.test(u)) { say('URL は https://script.google.com/ で始まるものを入れてください。'); return; }
-        say('確認中…', true);
+        if (!/^https:\/\/script\.google\.com\//.test(u)) { say('The URL must start with https://script.google.com/'); return; }
+        say('Checking…', true);
         fetch(u, { method: 'POST', body: JSON.stringify({ key: k, action: 'ping' }) })
           .then(function (r) { return r.json(); })
           .then(function (d) {
-            if (d.ok) say('つながりました。問題は ' + d.questions + ' 問あります。', true);
-            else say(d.error === 'bad-key' ? 'アクセスキーがちがいます。' : 'エラー：' + d.error);
+            if (d.ok) say('Connected. There are ' + d.questions + ' questions.', true);
+            else say(d.error === 'bad-key' ? 'The access key is wrong.' : 'Error: ' + d.error);
           })
-          .catch(function (e) { say('つながりませんでした。URL と「アクセスできるユーザー：全員」を確認してください。（' + e.message + '）'); });
+          .catch(function (e) { say('Could not connect. Check the URL and that “Who has access” is “Anyone”. (' + e.message + ')'); });
       });
       $('copy').addEventListener('click', function () {
-        navigator.clipboard.writeText(link()).then(function () { say('コピーしました。', true); });
+        navigator.clipboard.writeText(link()).then(function () { say('Copied.', true); });
       });
     })();
   </script>

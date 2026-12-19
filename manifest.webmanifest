@@ -1,7 +1,7 @@
 {
   "name": "English Check",
   "short_name": "English",
-  "description": "月に1回の えいごチェック",
+  "description": "A monthly English check",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
