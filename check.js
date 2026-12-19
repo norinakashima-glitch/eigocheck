@@ -17,10 +17,10 @@
   var START_STAGE = 'A1';
   var BLOCK = 4;
   var PARTS = [
-    { id: '聞く', en: 'Listening', ja: 'きく', icon: '🎧', staged: true },
-    { id: '読む', en: 'Reading', ja: 'よむ', icon: '📖', staged: true },
-    { id: '語彙', en: 'Words & Spelling', ja: 'ことば・つづり', icon: '🔤', staged: true },
-    { id: '作文', en: 'Writing', ja: 'かく', icon: '✏️', staged: false }
+    { id: '聞く', en: 'Listening', icon: '🎧', staged: true },
+    { id: '読む', en: 'Reading', icon: '📖', staged: true },
+    { id: '語彙', en: 'Words & Spelling', icon: '🔤', staged: true },
+    { id: '作文', en: 'Writing', icon: '✏️', staged: false }
   ];
   var FORMAT_CHOICE = '選ぶ';
   var FORMAT_TYPE = '書く';

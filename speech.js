@@ -32,7 +32,7 @@
   function ready() { return !!(synth && (voices.length || refresh().length)); }
   function voiceName() {
     if (!ready()) return '';
-    return voices.slice(0, 2).map(function (v) { return v.name + '（' + v.lang + '）'; }).join('、');
+    return voices.slice(0, 2).map(function (v) { return v.name + ' (' + v.lang + ')'; }).join(', ');
   }
   function stop() { try { if (synth) synth.cancel(); } catch (e) { /* なにもしない */ } }
 

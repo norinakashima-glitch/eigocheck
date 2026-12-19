@@ -24,20 +24,23 @@
     draft: 'ec_draft:'
   };
   var MOODS = [
-    { face: '😀', label: 'げんき' },
-    { face: '😐', label: 'ふつう' },
-    { face: '😴', label: 'つかれた' }
+    { face: '😀', label: 'Great' },
+    { face: '😐', label: 'OK' },
+    { face: '😴', label: 'Tired' }
   ];
   var INTRO = {
-    '聞く': ['Listen and choose the answer.', 'えいごを きいて、こたえを えらぼう。1もんに 2かいまで きけるよ。'],
-    '読む': ['Read and choose the answer.', 'よんで、こたえを えらぼう。'],
-    '語彙': ['Write one word.', 'えいごの ことばを 1つ かこう。わからない ときは「わからない」で つぎへ すすめるよ。'],
-    '作文': ['Look and write.', 'えを みて かこう。じかんは きに しなくて いいよ。']
+    '聞く': ['Listen and choose the answer.', 'You can listen two times.'],
+    '読む': ['Read and choose the answer.', ''],
+    '語彙': ['Write one word.', 'Not sure? Press Skip and go on.'],
+    '作文': ['Look and write.', 'Take your time.']
   };
   var app = document.getElementById('app');
   var screen = '';
   var installPrompt = null;
   var esc = C.escapeHtml;
+
+  // 親メニューに出す状態（check.js の summary の status を英語で）
+  var STATUS_EN = { 'まだ': 'Not started', 'とちゅう': 'In progress', 'おわり': 'Done', 'なし': 'No questions' };
 
   /* ---------- ほぞん ---------- */
   function load(k, fallback) {
@@ -178,8 +181,8 @@
     if (back) renderParent(); else renderHome();
   }
   function demoBanner() {
-    return '<div class="demo-banner" role="note"><span>おためし中：きろくしません</span>' +
-      (isDemoDevice() && !demoOneTime ? '' : '<button class="text-btn" data-act="stop-demo">やめる</button>') + '</div>';
+    return '<div class="demo-banner" role="note"><span>Practice mode: nothing is saved</span>' +
+      (isDemoDevice() && !demoOneTime ? '' : '<button class="text-btn" data-act="stop-demo">Stop</button>') + '</div>';
   }
   function bindDemo() {
     var b = app.querySelector('[data-act="stop-demo"]');
@@ -187,8 +190,8 @@
   }
 
   /* ---------- がめん：ホーム ---------- */
-  function soundLabel() { return S.enabled() ? '🔊 おと オン' : '🔇 おと オフ'; }
-  function fxLabel() { return FX.enabled() ? '✨ うごき オン' : '・ うごき オフ'; }
+  function soundLabel() { return S.enabled() ? '🔊 Sound on' : '🔇 Sound off'; }
+  function fxLabel() { return FX.enabled() ? '✨ Effects on' : '・ Effects off'; }
 
   function renderHome(notice) {
     if (reloadPending) { location.reload(); return; }
@@ -198,32 +201,32 @@
     var r = round();
     var body;
     if (!questions().length || !r) {
-      body = '<p class="notice">もんだいを まだ よみこめていません。インターネットに つないで、もういちど ひらいてね。</p>' +
-        '<button class="chunky go start" data-act="retry">よみこむ</button>';
+      body = '<p class="notice">The questions are not loaded yet. Connect to the internet and open the app again.</p>' +
+        '<button class="chunky go start" data-act="retry">Load</button>';
     } else {
       var sum = C.summary(questions(), records(), r).filter(function (s) { return s.status !== 'なし'; });
       var left = sum.filter(function (s) { return s.status !== 'おわり'; }).length;
       body =
-        (left === 0 ? '<p class="done-note">ALL CLEAR!<span>' + sum.length + 'つ ぜんぶ やりきった！</span></p>' : '') +
+        (left === 0 ? '<p class="done-note">ALL CLEAR!<span>' + 'You did all ' + sum.length + '!</span></p>' : '') +
         '<ul class="parts">' + sum.map(function (s) {
-          var tag = s.status === 'おわり' ? '<b class="tag done">✓ できた</b>' :
-            s.status === 'とちゅう' ? '<b class="tag mid">つづきから</b>' : '<b class="tag">はじめる</b>';
+          var tag = s.status === 'おわり' ? '<b class="tag done">✓ Done</b>' :
+            s.status === 'とちゅう' ? '<b class="tag mid">Continue</b>' : '<b class="tag">Start</b>';
           return '<li><button class="part-btn' + (s.status === 'おわり' ? ' is-done' : '') + '" data-part="' + esc(s.part.id) + '"' +
             (s.status === 'おわり' ? ' disabled' : '') + '>' +
             '<span class="picon" aria-hidden="true">' + s.part.icon + '</span>' +
-            '<span class="pname">' + esc(s.part.en) + '<small>' + esc(s.part.ja) + '</small></span>' + tag + '</button></li>';
+            '<span class="pname">' + esc(s.part.en) + '</span>' + tag + '</button></li>';
         }).join('') + '</ul>';
     }
     app.innerHTML =
       '<section class="home">' +
       (demoMode ? demoBanner() : '') +
-      '<h1 class="title">English Check<small>えいごチェック' + (r ? '　' + esc(r) : '') + '</small></h1>' +
+      '<h1 class="title">English Check' + (r ? '<small>' + esc(r) + '</small>' : '') + '</h1>' +
       (notice ? '<p class="notice">' + esc(notice) + '</p>' : '') +
       body +
       '<div class="foot">' +
       '<button class="text-btn" data-act="sound" aria-pressed="' + S.enabled() + '">' + soundLabel() + '</button>' +
       '<button class="text-btn" data-act="fx" aria-pressed="' + FX.enabled() + '">' + fxLabel() + '</button>' +
-      '<button class="text-btn" data-act="parent">おうちのひと</button>' +
+      '<button class="text-btn" data-act="parent">Parents</button>' +
       '</div>' +
       '</section>';
     bindDemo();
@@ -250,7 +253,7 @@
         else if (a === 'retry') {
           b.disabled = true;
           refreshQuestions().then(function () { renderHome(); },
-            function () { renderHome('まだ つながりません。インターネットを たしかめてね。'); });
+            function () { renderHome('Still not connected. Please check the internet.'); });
         }
       });
     });
@@ -270,7 +273,7 @@
     screen = 'mood';
     app.innerHTML =
       '<section class="panel mood">' + (demoMode ? demoBanner() : '') +
-      '<h1>How are you today?<small>きょうの ちょうしは？</small></h1>' +
+      '<h1>How are you today?</h1>' +
       '<div class="moods">' + MOODS.map(function (m, i) {
         return '<button class="chunky mood-btn" data-i="' + i + '"><span aria-hidden="true">' + m.face + '</span>' + m.label + '</button>';
       }).join('') + '</div>' +
@@ -298,12 +301,12 @@
     app.innerHTML =
       '<section class="panel intro">' + (demoMode ? demoBanner() : '') +
       '<p class="big-icon" aria-hidden="true">' + p.icon + '</p>' +
-      '<h1>' + esc(p.en) + '<small>' + esc(p.ja) + '</small></h1>' +
+      '<h1>' + esc(p.en) + '</h1>' +
       '<p class="lead-en">' + esc(txt[0]) + '</p>' +
-      '<p class="lead-ja">' + esc(txt[1]) + '</p>' +
-      (cur.part === '聞く' && !(V && V.ready()) ? '<p class="notice">この たんまつには えいごの こえが ありません。おうちのひとに いってね。</p>' : '') +
-      '<button class="chunky go start" data-act="go">' + (pl.answered ? 'つづきから' : 'スタート') + '<small>About 10 minutes</small></button>' +
-      '<button class="text-btn" data-act="home">もどる</button>' +
+      (txt[1] ? '<p class="lead-ja">' + esc(txt[1]) + '</p>' : '') +
+      (cur.part === '聞く' && !(V && V.ready()) ? '<p class="notice">There is no English voice on this device. Please tell a grown-up.</p>' : '') +
+      '<button class="chunky go start" data-act="go">' + (pl.answered ? 'Continue' : 'Start') + '<small>About 10 minutes</small></button>' +
+      '<button class="text-btn" data-act="home">Back</button>' +
       '</section>';
     bindDemo();
     app.querySelector('[data-act="go"]').addEventListener('click', function () { S.unlock(); renderQuestion(); });
@@ -335,14 +338,14 @@
   function topbar(pl) {
     var p = C.partOf(cur.part);
     return '<div class="topbar etop"><span class="pchip">' + p.icon + ' ' + esc(p.en) + '</span>' + dots(pl) +
-      '<button class="text-btn" data-act="pause">やすむ</button></div>';
+      '<button class="text-btn" data-act="pause">Take a break</button></div>';
   }
 
   function renderQuestion() {
     if (V) V.stop();
     var pl = C.plan(questions(), records(), cur.round, cur.part);
     if (pl.done) { renderEnd(); return; }
-    if (!pl.item) { renderHome('この パートの もんだいが ありません。おうちのひとに きいてね。'); return; }
+    if (!pl.item) { renderHome('There are no questions for this part. Please ask a grown-up.'); return; }
     var q = pl.item;
     answered = false;
     blockedTaps = 0;
@@ -354,7 +357,7 @@
     var hint = q.format === C.FORMAT_TYPE ? (q.hint === 'first' ? C.letterHint(q.answer) : q.hint) : '';
     app.innerHTML =
       '<section class="quiz equiz">' + (demoMode ? demoBanner() : '') + topbar(pl) +
-      (q.instr ? '<p class="ask instr">' + esc(q.instr) + (q.instrJa ? '<small>' + esc(q.instrJa) + '</small>' : '') + '</p>' : '') +
+      (q.instr ? '<p class="ask instr">' + esc(q.instr) + '</p>' : '') +
       (q.audio ? '<div class="listen-row"><button class="chunky listen-btn" data-act="listen">▶ Listen<small></small></button></div>' : '') +
       (q.pic ? '<p class="qpic" aria-hidden="true">' + esc(q.pic) + '</p>' : '') +
       (q.text ? '<div class="passage">' + C.gapHtml(q.text) + '</div>' : '') +
@@ -364,13 +367,13 @@
           (hint ? '<p class="type-hint">' + esc(hint) + '</p>' : '') +
           '<input id="typed" class="typed" type="text" inputmode="text" lang="en" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" enterkeyhint="done" aria-label="answer">' +
           '<div class="type-btns"><button class="chunky go" data-act="ok" disabled>OK</button>' +
-          '<button class="chunky skip" data-act="skip">わからない<small>Skip</small></button></div></div>'
+          '<button class="chunky skip" data-act="skip">Skip<small>Not sure</small></button></div></div>'
         : '<div class="choices' + (C.isPictureChoices(choices) ? ' pic-choices' : '') + '">' +
           choices.map(function (c, i) { return '<button class="chunky choice" data-i="' + i + '">' + esc(c.text) + '</button>'; }).join('') +
           '</div>') +
       '</section>';
     bindDemo();
-    app.querySelector('[data-act="pause"]').addEventListener('click', function () { renderHome('つづきは あとで できるよ。'); });
+    app.querySelector('[data-act="pause"]').addEventListener('click', function () { renderHome('You can continue later.'); });
 
     if (q.audio) setupAudio(q);
 
@@ -406,7 +409,7 @@
     var lines = C.audioLines(q.audio);
     function label() {
       var left = MAX_PLAYS - plays;
-      btn.innerHTML = (plays ? '▶ Listen again' : '▶ Listen') + '<small>' + (left > 0 ? 'あと ' + left + 'かい' : 'おしまい') + '</small>';
+      btn.innerHTML = (plays ? '▶ Listen again' : '▶ Listen') + '<small>' + (left > 0 ? left + ' more' : 'no more') + '</small>';
       btn.disabled = left <= 0;
     }
     function play() {
@@ -422,7 +425,7 @@
     }
     if (!V || !V.ready()) {
       btn.disabled = true;
-      btn.innerHTML = '🔇<small>こえが ありません</small>';
+      btn.innerHTML = '🔇<small>No voice</small>';
       return;
     }
     label();
@@ -500,13 +503,13 @@
     var panels = String(q.pic || '').split('|').map(function (s) { return s.trim(); }).filter(String);
     app.innerHTML =
       '<section class="quiz equiz essay">' + (demoMode ? demoBanner() : '') + topbar(pl) +
-      (q.instr ? '<p class="ask instr">' + esc(q.instr) + (q.instrJa ? '<small>' + esc(q.instrJa) + '</small>' : '') + '</p>' : '') +
+      (q.instr ? '<p class="ask instr">' + esc(q.instr) + '</p>' : '') +
       (panels.length ? '<ol class="panels">' + panels.map(function (p) { return '<li><span aria-hidden="true">' + esc(p) + '</span></li>'; }).join('') + '</ol>' : '') +
       (q.text ? '<div class="passage">' + C.gapHtml(q.text) + '</div>' : '') +
       (q.prompt ? '<p class="prompt">' + C.gapHtml(q.prompt) + '</p>' : '') +
       '<textarea id="essay" class="essay-box" lang="en" rows="7" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" writingsuggestions="false" aria-label="your writing"></textarea>' +
       '<p class="wc" aria-live="polite"></p>' +
-      '<div class="essay-btns"><button class="chunky go" data-act="done">Finished<small>できた</small></button></div>' +
+      '<div class="essay-btns"><button class="chunky go" data-act="done">Finished</button></div>' +
       '<div class="confirm" hidden></div>' +
       '</section>';
     bindDemo();
@@ -529,7 +532,7 @@
     count();
     box.addEventListener('input', function () { count(); keep(); });
     essayKeep = keep;
-    app.querySelector('[data-act="pause"]').addEventListener('click', function () { keep(); essayKeep = null; renderHome('かいた ところまで のこして あるよ。つづきは あとで できるよ。'); });
+    app.querySelector('[data-act="pause"]').addEventListener('click', function () { keep(); essayKeep = null; renderHome('Your writing is saved. You can continue later.'); });
     var conf = app.querySelector('.confirm');
     function finishEssay() {
       if (answered) return;
@@ -551,9 +554,9 @@
       var n = count();
       if (min && n < min) {
         conf.hidden = false;
-        conf.innerHTML = '<p>まだ ' + n + 'ご だよ（めやすは ' + min + 'ご）。もうすこし かいてみる？</p>' +
-          '<div class="type-btns"><button class="chunky go" data-act="more">かきつづける</button>' +
-          '<button class="chunky" data-act="end">これで おわる</button></div>';
+        conf.innerHTML = '<p>You wrote ' + n + ' words (goal: ' + min + '). Do you want to write some more?</p>' +
+          '<div class="type-btns"><button class="chunky go" data-act="more">Keep writing</button>' +
+          '<button class="chunky" data-act="end">I am finished</button></div>';
         conf.querySelector('[data-act="more"]').addEventListener('click', function () { conf.hidden = true; box.focus(); });
         conf.querySelector('[data-act="end"]').addEventListener('click', finishEssay);
         conf.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -581,10 +584,10 @@
       '<div class="stage" aria-hidden="true"><span class="beam l"></span><span class="beam r"></span>' +
       '<span class="beam c"></span><div class="eq">' + bars + '</div></div>' +
       '<p class="goal-word">' + (left ? 'FINISH!' : 'ALL CLEAR!') + '</p>' +
-      '<p class="end-sub">' + p.icon + ' ' + esc(p.en) + ' やりきった！</p>' +
-      '<p class="end-next">' + (left ? 'あと ' + left + 'つ。べつの ひでも いいよ。' : '4つ ぜんぶ やりきった！') + '</p>' +
-      (demoMode ? '<p class="notice">おためしなので、きろくは して いません。</p>' : '') +
-      '<button class="chunky go" data-act="home">おわる</button>' +
+      '<p class="end-sub">' + p.icon + ' ' + esc(p.en) + ' — you did it!</p>' +
+      '<p class="end-next">' + (left ? left + ' more to go. You can do them another day.' : 'You did all four!') + '</p>' +
+      (demoMode ? '<p class="notice">Practice mode: nothing was saved.</p>' : '') +
+      '<button class="chunky go" data-act="home">Done</button>' +
       '</section>';
     bindDemo();
     app.querySelector('[data-act="home"]').addEventListener('click', function () { renderHome(); });
@@ -611,37 +614,37 @@
     var essays = log.filter(function (x) { return x.round === r && x.part === '作文' && x.kind === C.KIND_ANSWER; });
     app.innerHTML =
       '<section class="panel">' +
-      '<h1>おうちのひと</h1>' +
-      (r ? '<h2>' + esc(r) + ' の回</h2>' +
-        '<table class="ptable"><thead><tr><th>パート</th><th>状態</th><th>届いた段階</th><th>盾</th><th>正解</th><th>空らん</th></tr></thead><tbody>' +
+      '<h1>For parents</h1>' +
+      (r ? '<h2>' + 'Round ' + esc(r) + '</h2>' +
+        '<table class="ptable"><thead><tr><th>Part</th><th>Status</th><th>Level reached</th><th>Shields</th><th>Correct</th><th>Skipped</th></tr></thead><tbody>' +
         sum.map(function (s) {
           var staged = s.part.staged;
-          return '<tr><td>' + s.part.icon + ' ' + esc(s.part.id) + '</td><td>' + esc(s.status) + '</td>' +
-            '<td>' + (staged ? (s.status === 'おわり' ? esc(s.reached || 'なし') : '') : '') + '</td>' +
+          return '<tr><td>' + s.part.icon + ' ' + esc(s.part.en) + '</td><td>' + esc(STATUS_EN[s.status] || s.status) + '</td>' +
+            '<td>' + (staged ? (s.status === 'おわり' ? esc(s.reached || 'below Pre A1') : '') : '') + '</td>' +
             '<td>' + (s.shield ? shields(s.shield) : '') + '</td>' +
             '<td>' + (staged && s.total ? s.correct + '/' + s.total : '') + '</td>' +
             '<td>' + (staged && s.total ? s.blank : '') + '</td></tr>';
         }).join('') + '</tbody></table>' +
-        (essays.length ? '<p class="small">作文：' + essays.map(function (e) { return (e.words || 0) + '語（' + Math.round((e.ms || 0) / 60000) + '分）'; }).join('、') + '。採点は作文タブに入ります。</p>' : '') +
-        '<p class="small">盾は届いた段階で決めています（なし 1・Pre A1 2・A1 3・A2 4・B1 5）。本人には見せない設定です。</p>' : '') +
+        (essays.length ? '<p class="small">Writing: ' + essays.map(function (e) { return (e.words || 0) + ' words (' + Math.round((e.ms || 0) / 60000) + ' min)'; }).join(', ') + '. Scores go in the writing tab of the sheet.</p>' : '') +
+        '<p class="small">Shields come from the level reached (below Pre A1 = 1, Pre A1 = 2, A1 = 3, A2 = 4, B1 = 5). They are not shown to the child.</p>' : '') +
       '<dl>' +
-      '<dt>この端末</dt><dd>' + (isDemoDevice() ? 'おためし専用（記録しません）' : '本番用') + '</dd>' +
-      '<dt>接続</dt><dd>' + (cfg ? '設定済み' : '未設定') + '</dd>' +
-      '<dt>問題</dt><dd>' + (qc ? qc.items.length + '問（' + esc(new Date(qc.at).toLocaleString('ja-JP')) + ' に取得）' : 'まだ取得していません') + '</dd>' +
-      '<dt>記録</dt><dd>' + log.length + '件</dd>' +
-      '<dt>未送信</dt><dd>' + box.length + '件</dd>' +
-      '<dt>読み上げ</dt><dd>' + (V && V.ready() ? esc(V.voiceName()) : '英語の声が見つかりません') + '</dd>' +
+      '<dt>This device</dt><dd>' + (isDemoDevice() ? 'Practice only (nothing is saved)' : 'For the real check') + '</dd>' +
+      '<dt>Connection</dt><dd>' + (cfg ? 'Set up' : 'Not set up') + '</dd>' +
+      '<dt>Questions</dt><dd>' + (qc ? qc.items.length + ' (loaded ' + esc(new Date(qc.at).toLocaleString('en-GB')) + ')' : 'Not loaded yet') + '</dd>' +
+      '<dt>Records</dt><dd>' + log.length + '</dd>' +
+      '<dt>Not sent yet</dt><dd>' + box.length + '</dd>' +
+      '<dt>Voice</dt><dd>' + (V && V.ready() ? esc(V.voiceName()) : 'No English voice found') + '</dd>' +
       '</dl>' +
       '<p class="msg' + (msg ? (good ? ' good' : ' bad') : '') + '">' + esc(msg || '') + '</p>' +
-      (isDemoDevice() ? '' : '<button class="chunky" data-act="demo">おためしで やってみる（記録しない）</button>') +
-      '<button class="chunky" data-act="sync">記録をいま送る</button>' +
-      '<button class="chunky" data-act="reload">問題を読みなおす</button>' +
-      '<button class="chunky" data-act="resync">記録をシートに合わせる</button>' +
-      '<button class="chunky" data-act="voice">読み上げを ためす</button>' +
-      (installPrompt ? '<button class="chunky" data-act="install">ホーム画面に追加</button>' : '') +
-      '<button class="chunky" data-act="setup">接続先を設定しなおす</button>' +
-      '<button class="chunky" data-act="demo-device">' + (isDemoDevice() ? 'おためし専用をやめる' : 'この端末をおためし専用にする') + '</button>' +
-      '<button class="chunky go" data-act="back">もどる</button>' +
+      (isDemoDevice() ? '' : '<button class="chunky" data-act="demo">Try it (practice, nothing is saved)</button>') +
+      '<button class="chunky" data-act="sync">Send records now</button>' +
+      '<button class="chunky" data-act="reload">Reload questions</button>' +
+      '<button class="chunky" data-act="resync">Match records to the sheet</button>' +
+      '<button class="chunky" data-act="voice">Test the voice</button>' +
+      (installPrompt ? '<button class="chunky" data-act="install">Add to Home screen</button>' : '') +
+      '<button class="chunky" data-act="setup">Change connection</button>' +
+      '<button class="chunky" data-act="demo-device">' + (isDemoDevice() ? 'Stop practice-only mode' : 'Make this device practice-only') + '</button>' +
+      '<button class="chunky go" data-act="back">Back</button>' +
       '</section>';
     app.querySelectorAll('[data-act]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -651,39 +654,39 @@
         else if (a === 'demo') startDemo(true);
         else if (a === 'demo-device') {
           if (isDemoDevice()) {
-            if (!confirm('この端末で答えた記録を、シートに送るようにもどします。子どもが使う端末だけで選んでください。')) return;
+            if (!confirm('Answers on this device will be sent to the sheet again. Choose this only on the child\'s device.')) return;
             save(KEYS.demoDevice, false);
             demoMode = false;
-            renderParent('本番用にもどしました。', true);
+            renderParent('This device is now for the real check.', true);
           } else {
-            if (!confirm('この端末では、答えても記録しなくなります。子どもの端末では選ばないでください。')) return;
+            if (!confirm('Answers on this device will not be saved. Do not choose this on the child\'s device.')) return;
             save(KEYS.demoDevice, true);
             demoMode = true;
             demoLog = [];
-            renderParent('おためし専用にしました。', true);
+            renderParent('This device is now practice-only.', true);
           }
         } else if (a === 'sync') {
           b.disabled = true;
           syncNow().then(function (ok) {
             var left = load(KEYS.outbox, []).length;
-            renderParent(ok && !left ? '送りました。' : '送れませんでした。通信を確認してください（未送信 ' + left + '件）。', ok && !left);
+            renderParent(ok && !left ? 'Sent.' : 'Could not send. Please check the connection (' + left + ' not sent).', ok && !left);
           });
         } else if (a === 'reload') {
           b.disabled = true;
-          refreshQuestions().then(function (items) { renderParent(items.length + '問を読みこみました。', true); },
-            function (e) { renderParent('読みこめませんでした：' + e.message); });
+          refreshQuestions().then(function (items) { renderParent(items.length + ' questions loaded.', true); },
+            function (e) { renderParent('Could not load: ' + e.message); });
         } else if (a === 'resync') {
-          if (!confirm('この端末の記録を、スプレッドシートの「結果」と同じにします。シートで消した記録は、この端末からも消えます。')) return;
+          if (!confirm('Records on this device will be made the same as the results tab of the sheet. Records deleted in the sheet will also be deleted here.')) return;
           b.disabled = true;
           reconcileLog(true).then(function (n) {
             var left = load(KEYS.outbox, []).length;
-            renderParent('シートに合わせました（記録 ' + n + '件' + (left ? '、うち未送信 ' + left + '件' : '') + '）。', true);
-          }, function () { renderParent('つながりませんでした。通信を確認してください。'); });
+            renderParent('Matched to the sheet (' + n + ' records' + (left ? ', ' + left + ' not sent yet' : '') + ').', true);
+          }, function () { renderParent('Could not connect. Please check the connection.'); });
         } else if (a === 'voice') {
-          if (!V || !V.ready()) renderParent('英語の声が見つかりません。端末の設定で、テキスト読み上げの英語（米国）の音声データを入れてください。');
+          if (!V || !V.ready()) renderParent('No English voice found. In the device settings, install English voice data for text-to-speech.');
           else {
             V.say(C.audioLines('A: Hello! What are you doing?\nB: I am reading a book about sharks.'));
-            renderParent('読み上げました：' + V.voiceName(), true);
+            renderParent('Voice: ' + V.voiceName(), true);
           }
         } else if (a === 'install' && installPrompt) {
           installPrompt.prompt();
@@ -699,15 +702,15 @@
     var cfg = getConfig() || { url: '', key: '' };
     app.innerHTML =
       '<section class="panel">' +
-      '<h1>はじめの設定（おうちのひと）</h1>' +
-      '<p>Apps Script の「ウェブアプリの URL」と「アクセスキー」を入れてください。パソコンで <b>setup.html</b> を開くと、QRコードを読むだけで設定できます。</p>' +
-      '<label for="f-url">ウェブアプリの URL</label>' +
+      '<h1>Setup (for parents)</h1>' +
+      '<p>Enter the Apps Script web app URL and the access key. Or open <b>setup.html</b> on a computer and scan the QR code.</p>' +
+      '<label for="f-url">Web app URL</label>' +
       '<input id="f-url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(cfg.url) + '">' +
-      '<label for="f-key">アクセスキー</label>' +
+      '<label for="f-key">Access key</label>' +
       '<input id="f-key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(cfg.key) + '">' +
       '<p class="msg bad">' + esc(msg || '') + '</p>' +
-      '<button class="chunky go" data-act="save">保存してつなぐ</button>' +
-      (getConfig() ? '<button class="chunky" data-act="back">もどる</button>' : '') +
+      '<button class="chunky go" data-act="save">Save and connect</button>' +
+      (getConfig() ? '<button class="chunky" data-act="back">Back</button>' : '') +
       '</section>';
     var back = app.querySelector('[data-act="back"]');
     if (back) back.addEventListener('click', function () { renderParent(); });
@@ -715,10 +718,10 @@
       var url = app.querySelector('#f-url').value.trim();
       var key = app.querySelector('#f-key').value.trim();
       if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) {
-        renderSetup('URL は https://script.google.com/ で始まるものを入れてください。');
+        renderSetup('The URL must start with https://script.google.com/');
         return;
       }
-      if (!key) { renderSetup('アクセスキーを入れてください。'); return; }
+      if (!key) { renderSetup('Please enter the access key.'); return; }
       ev.target.disabled = true;
       save(KEYS.config, { url: url, key: key });
       connectAndGo(function (m) { renderSetup(m); });
@@ -733,8 +736,8 @@
       syncNow();
       renderHome();
     }).catch(function (e) {
-      var m = e && e.message === 'bad-key' ? 'アクセスキーがちがいます。' :
-        'つながりませんでした（' + (e && e.message ? e.message : 'error') + '）。URL と公開の設定を確認してください。';
+      var m = e && e.message === 'bad-key' ? 'The access key is wrong.' :
+        'Could not connect (' + (e && e.message ? e.message : 'error') + '). Please check the URL and the deploy settings.';
       onFail(m);
     });
   }
@@ -769,7 +772,7 @@
 
   window.addEventListener('hashchange', function () {
     if (readHashConfig()) {
-      app.innerHTML = '<section class="panel"><h1>せつぞく ちゅう…</h1></section>';
+      app.innerHTML = '<section class="panel"><h1>Connecting…</h1></section>';
       connectAndGo(function (m) { renderSetup(m); });
     }
   });
@@ -779,7 +782,7 @@
   if (!getConfig()) {
     renderSetup();
   } else if (fromLink) {
-    app.innerHTML = '<section class="panel"><h1>せつぞく ちゅう…</h1></section>';
+    app.innerHTML = '<section class="panel"><h1>Connecting…</h1></section>';
     connectAndGo(function (m) { renderSetup(m); });
   } else {
     renderHome();
